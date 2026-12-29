@@ -70,8 +70,8 @@ def check_configs():
         raise CheckFailure('board.toml [payload.runtime].skip_setup must be true')
 
     ud = board.get('userdata', {})
-    if (ud.get('first_lba'), ud.get('last_lba'), ud.get('lba_bytes')) != (3110976, 62165000, 4096):
-        raise CheckFailure(f'Unexpected 12+256GB fuxi LUN 0 userdata geometry: {ud}')
+    if (ud.get('first_lba'), ud.get('last_lba'), ud.get('lba_bytes')) != (3110976, 124331002, 4096):
+        raise CheckFailure(f'Unexpected 12+512GB fuxi LUN 0 userdata geometry: {ud}')
 
     kernel_args = board['payload']['kernel_args']
     cmdline = ' '.join(kernel_args)

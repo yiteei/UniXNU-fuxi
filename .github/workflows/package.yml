@@ -445,13 +445,30 @@ jobs:
           fi
           scripts/package.sh "${args[@]}"
 
+      - name: prepare root window hash tables
+        if: inputs.root_image
+        working-directory: device
+        env:
+          WORK_DIR: ${{ steps.refs.outputs.work_dir }}
+        run: |
+          python3 scripts/prepare-fuxi-root-policies.py --os "$OS_PROFILE" \
+            --build-tables
+          ls -l "../$WORK_DIR/fuxi-root"/*.vroot
+
       - name: build sparse userdata root image
         if: inputs.root_image
         working-directory: device
         env:
           WORK_DIR: ${{ steps.refs.outputs.work_dir }}
         run: |
-          python3 ../UniXNU/unixnu build userdata -D "$(pwd)" --os "$OS_PROFILE"
+          shopt -s nullglob
+          objects=()
+          for table in "../$WORK_DIR/fuxi-root"/*.vroot; do
+            objects+=(--object "$(basename "$table")=$table")
+          done
+          [ ${#objects[@]} -gt 0 ] || { echo 'no root tables found'; exit 1; }
+          python3 ../UniXNU/unixnu build userdata -D "$(pwd)" \
+            --os "$OS_PROFILE" "${objects[@]}"
           ROOT_RAW="../$WORK_DIR/userdata/userdata-root.img"
           [ -f "$ROOT_RAW" ] || ROOT_RAW=$(find "../$WORK_DIR/userdata" -maxdepth 2 -name '*.img' | head -n 1)
           [ -n "$ROOT_RAW" ] && [ -f "$ROOT_RAW" ]
